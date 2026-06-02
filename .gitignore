@@ -1,0 +1,24 @@
+# OS files
+.DS_Store
+
+# Gradle / IDE
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Eclipse / VS Code
+.classpath
+.project
+.settings/
+bin/
+.vscode/
+
+# Secrets
+.env
+
+# Logs
+*.log

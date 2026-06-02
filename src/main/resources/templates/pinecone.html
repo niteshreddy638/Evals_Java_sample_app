@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinecone Operations Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f1117;
+            color: #e1e4e8;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a1f36 0%, #0d1117 100%);
+            border-bottom: 1px solid #21262d;
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header h1 {
+            font-size: 22px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #ff6b35, #f7c948);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header .badge {
+            background: #21262d;
+            color: #8b949e;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        .header a {
+            color: #8b949e;
+            text-decoration: none;
+            font-size: 13px;
+            margin-left: auto;
+        }
+        .header a:hover { color: #ff6b35; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 30px 20px; }
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 16px;
+            background: #161b22;
+            border: 1px solid #21262d;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #3fb950; display: inline-block; margin-right: 6px;
+        }
+        .status-dot.error { background: #f85149; }
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #21262d;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            color: #8b949e;
+            border: none;
+            background: none;
+            font-size: 14px;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .tab:hover { color: #e1e4e8; }
+        .tab.active { color: #ff6b35; border-bottom-color: #ff6b35; }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .card {
+            background: #161b22;
+            border: 1px solid #21262d;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .card h3 {
+            font-size: 16px;
+            margin-bottom: 6px;
+            color: #f0f3f6;
+        }
+        .card .desc {
+            color: #8b949e;
+            font-size: 13px;
+            margin-bottom: 18px;
+        }
+        .form-group { margin-bottom: 14px; }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #8b949e;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px 14px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #e1e4e8;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none; border-color: #ff6b35;
+        }
+        textarea { resize: vertical; min-height: 80px; font-family: 'SF Mono', Monaco, monospace; font-size: 13px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            background: linear-gradient(135deg, #ff6b35, #e85d26);
+            color: white;
+        }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,107,53,0.3); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .result-box {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 400px;
+            overflow-y: auto;
+            display: none;
+        }
+        .result-box.visible { display: block; }
+        .result-box.error { color: #f85149; }
+        .note {
+            background: #1a1f2e;
+            border-left: 3px solid #58a6ff;
+            padding: 10px 14px;
+            margin-top: 12px;
+            font-size: 13px;
+            color: #8b949e;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Pinecone Operations Demo</h1>
+    <span class="badge">vector-DB instrumentation target</span>
+    <a href="/" style="color:#58a6ff;text-decoration:none;font-size:13px;margin-left:auto;">← Home</a>
+</div>
+
+<div class="container">
+    <div class="status-bar">
+        <div>
+            <span class="status-dot" th:classappend="${configured} ? '' : 'error'"></span>
+            <span th:if="${configured}">Pinecone configured — index: <code th:text="${indexName}">demo-index</code></span>
+            <span th:unless="${configured}" style="color:#f85149">PINECONE_API_KEY not set — operations will return errors</span>
+        </div>
+        <div style="color:#8b949e">Sample app · pre-SDK-instrumentation</div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="showTab('upsert', this)">Upsert</button>
+        <button class="tab" onclick="showTab('query', this)">Query</button>
+        <button class="tab" onclick="showTab('search', this)">Search records</button>
+        <button class="tab" onclick="showTab('upsertRecords', this)">Upsert records</button>
+        <button class="tab" onclick="showTab('embed', this)">Embed</button>
+        <button class="tab" onclick="showTab('rerank', this)">Rerank</button>
+    </div>
+
+    <!-- UPSERT -->
+    <div id="upsert" class="panel active">
+        <div class="card">
+            <h3>Index.upsert</h3>
+            <div class="desc">Upsert a single vector with random or custom values into your Pinecone index.</div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Vector ID</label>
+                    <input type="text" id="up-id" value="v1"/>
+                </div>
+                <div class="form-group">
+                    <label>Dimension</label>
+                    <input type="number" id="up-dim" value="1024"/>
+                </div>
+                <div class="form-group">
+                    <label>Namespace (optional)</label>
+                    <input type="text" id="up-ns" placeholder="default"/>
+                </div>
+                <div class="form-group">
+                    <label>Values (JSON array — leave blank for random)</label>
+                    <input type="text" id="up-values" placeholder="[0.1, 0.2, ...]"/>
+                </div>
+            </div>
+            <button class="btn" id="up-btn" onclick="runUpsert()">Upsert</button>
+            <div id="up-result" class="result-box"></div>
+            <div class="note">After SDK instrumentation (Stage 3), this call will produce a <code>pinecone.upsert</code> span in the TestOps UI.</div>
+        </div>
+    </div>
+
+    <!-- QUERY -->
+    <div id="query" class="panel">
+        <div class="card">
+            <h3>Index.query</h3>
+            <div class="desc">Query for top-K nearest vectors using a random or custom query vector.</div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Top K</label>
+                    <input type="number" id="q-topK" value="3"/>
+                </div>
+                <div class="form-group">
+                    <label>Dimension</label>
+                    <input type="number" id="q-dim" value="1024"/>
+                </div>
+                <div class="form-group">
+                    <label>Namespace (optional)</label>
+                    <input type="text" id="q-ns" placeholder="default"/>
+                </div>
+                <div class="form-group">
+                    <label>Include metadata</label>
+                    <select id="q-meta">
+                        <option value="true" selected>true</option>
+                        <option value="false">false</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn" id="q-btn" onclick="runQuery()">Query</button>
+            <div id="q-result" class="result-box"></div>
+            <div class="note">After SDK instrumentation, span name = <code>pinecone.query</code>, attributes include <code>topK</code>, <code>matchesCount</code>, <code>readUnits</code>.</div>
+        </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div id="search" class="panel">
+        <div class="card">
+            <h3>Index.searchRecordsByText</h3>
+            <div class="desc">Integrated-inference text search — Pinecone server embeds the query for you. Requires an integrated index.</div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Search text</label>
+                    <input type="text" id="s-text" value="machine learning vector databases"/>
+                </div>
+                <div class="form-group">
+                    <label>Top K</label>
+                    <input type="number" id="s-topK" value="3"/>
+                </div>
+                <div class="form-group">
+                    <label>Namespace (optional)</label>
+                    <input type="text" id="s-ns" placeholder="default"/>
+                </div>
+            </div>
+            <button class="btn" id="s-btn" onclick="runSearch()">Search</button>
+            <div id="s-result" class="result-box"></div>
+            <div class="note">After SDK instrumentation, span name = <code>pinecone.search</code>. Returns an error if the index isn't integrated.</div>
+        </div>
+    </div>
+
+    <!-- UPSERT RECORDS -->
+    <div id="upsertRecords" class="panel">
+        <div class="card">
+            <h3>Index.upsertRecords</h3>
+            <div class="desc">Upsert text-only records into an integrated index (server-side embedding). Void return — span emits input metadata only.</div>
+            <div class="form-group">
+                <label>Namespace (optional)</label>
+                <input type="text" id="ur-ns" placeholder="default"/>
+            </div>
+            <div class="form-group">
+                <label>Records (JSON array of objects with _id + text + optional metadata)</label>
+                <textarea id="ur-records" rows="5">[{"_id": "rec1", "text": "Pinecone is a vector database for AI."}, {"_id": "rec2", "text": "Java is a programming language."}]</textarea>
+            </div>
+            <button class="btn" id="ur-btn" onclick="runUpsertRecords()">Upsert records</button>
+            <div id="ur-result" class="result-box"></div>
+            <div class="note">After SDK instrumentation, span name = <code>pinecone.upsertRecords</code>. Output attributes empty because the method returns void.</div>
+        </div>
+    </div>
+
+    <!-- EMBED -->
+    <div id="embed" class="panel">
+        <div class="card">
+            <h3>Inference.embed</h3>
+            <div class="desc">Generate embeddings for one or more texts using a Pinecone-hosted model.</div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Model</label>
+                    <input type="text" id="e-model" value="multilingual-e5-large"/>
+                </div>
+                <div class="form-group">
+                    <label>Input type</label>
+                    <select id="e-type">
+                        <option value="passage" selected>passage</option>
+                        <option value="query">query</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Texts (one per line)</label>
+                <textarea id="e-texts" rows="3">Pinecone is a managed vector database.
+Vector search powers modern AI applications.</textarea>
+            </div>
+            <button class="btn" id="e-btn" onclick="runEmbed()">Embed</button>
+            <div id="e-result" class="result-box"></div>
+            <div class="note">After SDK instrumentation, span name = <code>pinecone.embed</code>, attributes include <code>model</code>, <code>inputCount</code>, <code>dimensions</code>.</div>
+        </div>
+    </div>
+
+    <!-- RERANK -->
+    <div id="rerank" class="panel">
+        <div class="card">
+            <h3>Inference.rerank</h3>
+            <div class="desc">Rerank a set of documents against a query using a Pinecone-hosted reranker model.</div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Model</label>
+                    <input type="text" id="r-model" value="bge-reranker-v2-m3"/>
+                </div>
+                <div class="form-group">
+                    <label>Top N</label>
+                    <input type="number" id="r-topN" value="2"/>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Query</label>
+                <input type="text" id="r-query" value="What is Pinecone?"/>
+            </div>
+            <div class="form-group">
+                <label>Documents (one per line)</label>
+                <textarea id="r-docs" rows="4">Pinecone is a managed vector database for AI applications.
+Java is a popular programming language.
+Vector databases store embeddings for similarity search.
+Postgres is a relational database.</textarea>
+            </div>
+            <button class="btn" id="r-btn" onclick="runRerank()">Rerank</button>
+            <div id="r-result" class="result-box"></div>
+            <div class="note">After SDK instrumentation, span name = <code>pinecone.rerank</code>, attributes include <code>model</code>, <code>documentsCount</code>, <code>topN</code>, <code>resultsCount</code>.</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showTab(id, btn) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(id).classList.add('active');
+    }
+
+    function parseJsonArray(s, fallback) {
+        if (!s || !s.trim()) return fallback;
+        try { return JSON.parse(s); } catch (e) { return fallback; }
+    }
+
+    function parseLines(s) {
+        return (s || '').split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    }
+
+    async function postJson(url, payload, btnId, resultId) {
+        const btn = document.getElementById(btnId);
+        const resBox = document.getElementById(resultId);
+        const originalText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Running...';
+        resBox.classList.add('visible');
+        resBox.classList.remove('error');
+        resBox.textContent = '';
+        const t0 = performance.now();
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const json = await resp.json();
+            const dt = (performance.now() - t0).toFixed(0);
+            if (json.error) resBox.classList.add('error');
+            resBox.textContent = '[' + dt + 'ms]\n' + JSON.stringify(json, null, 2);
+        } catch (e) {
+            resBox.classList.add('error');
+            resBox.textContent = 'Request failed: ' + e.message;
+        } finally {
+            btn.disabled = false;
+            btn.textContent = originalText;
+        }
+    }
+
+    function runUpsert() {
+        const payload = {
+            id: document.getElementById('up-id').value || ('v-' + Date.now()),
+            dimension: parseInt(document.getElementById('up-dim').value, 10) || 1536,
+            namespace: document.getElementById('up-ns').value,
+            values: parseJsonArray(document.getElementById('up-values').value, [])
+        };
+        postJson('/pinecone/upsert', payload, 'up-btn', 'up-result');
+    }
+
+    function runQuery() {
+        const payload = {
+            topK: parseInt(document.getElementById('q-topK').value, 10) || 3,
+            dimension: parseInt(document.getElementById('q-dim').value, 10) || 1536,
+            namespace: document.getElementById('q-ns').value,
+            includeMetadata: document.getElementById('q-meta').value === 'true'
+        };
+        postJson('/pinecone/query', payload, 'q-btn', 'q-result');
+    }
+
+    function runSearch() {
+        const payload = {
+            text: document.getElementById('s-text').value,
+            topK: parseInt(document.getElementById('s-topK').value, 10) || 3,
+            namespace: document.getElementById('s-ns').value
+        };
+        postJson('/pinecone/search', payload, 's-btn', 's-result');
+    }
+
+    function runUpsertRecords() {
+        const records = parseJsonArray(document.getElementById('ur-records').value, []);
+        const payload = {
+            namespace: document.getElementById('ur-ns').value,
+            records: records
+        };
+        postJson('/pinecone/upsertRecords', payload, 'ur-btn', 'ur-result');
+    }
+
+    function runEmbed() {
+        const payload = {
+            model: document.getElementById('e-model').value,
+            inputType: document.getElementById('e-type').value,
+            texts: parseLines(document.getElementById('e-texts').value)
+        };
+        postJson('/pinecone/embed', payload, 'e-btn', 'e-result');
+    }
+
+    function runRerank() {
+        const payload = {
+            model: document.getElementById('r-model').value,
+            topN: parseInt(document.getElementById('r-topN').value, 10) || 2,
+            query: document.getElementById('r-query').value,
+            documents: parseLines(document.getElementById('r-docs').value)
+        };
+        postJson('/pinecone/rerank', payload, 'r-btn', 'r-result');
+    }
+</script>
+
+</body>
+</html>

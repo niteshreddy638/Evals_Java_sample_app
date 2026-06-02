@@ -1,0 +1,83 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.4.3'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.browserstack'
+version = '1.0.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    mavenCentral()
+    mavenLocal()
+    maven { url 'https://repo.spring.io/milestone' }
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.ai:spring-ai-bom:1.0.0"
+    }
+}
+
+dependencies {
+    // Spring Boot Web + WebFlux (for streaming SSE support)
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+
+    // BrowserStack AI SDK (from local Maven)
+    implementation 'com.browserstack:browserstack-ai-sdk-java:0.1.0-alpha'
+    // SDK runtime deps (declared in the SDK POM; required because we link via files())
+    runtimeOnly 'net.bytebuddy:byte-buddy:1.15.11'
+    runtimeOnly 'net.bytebuddy:byte-buddy-agent:1.15.11'
+
+    // OpenAI Java SDK (for auto-tracing demo)
+    implementation 'com.openai:openai-java:4.24.1'
+
+    // Anthropic Java SDK (for auto-tracing demo)
+    implementation 'com.anthropic:anthropic-java:2.15.0'
+
+    // LangChain4j (for auto-tracing demo)
+    implementation 'dev.langchain4j:langchain4j-open-ai:1.0.0'
+    implementation 'dev.langchain4j:langchain4j-anthropic:1.0.0-beta5'
+
+    // Pinecone Java SDK (for vector-DB auto-tracing demo)
+    implementation 'io.pinecone:pinecone-client:6.1.0'
+
+    // AWS Bedrock (for auto-tracing demo — Claude on Bedrock via Converse API)
+    implementation 'software.amazon.awssdk:bedrockruntime:2.30.30'
+
+    // Google GenAI / Gemini (for auto-tracing demo)
+    implementation 'com.google.genai:google-genai:1.0.0'
+
+    // Spring AI — OpenAI + Anthropic + ChatClient (versions managed by BOM)
+    implementation 'org.springframework.ai:spring-ai-openai'
+    implementation 'org.springframework.ai:spring-ai-anthropic'
+    implementation 'org.springframework.ai:spring-ai-client-chat'
+
+    // JSoup for HTML parsing (RAG demo)
+    implementation 'org.jsoup:jsoup:1.17.2'
+}
+
+// Run plain Java tracer (no HTTP server)
+// Usage:
+//   ./gradlew runPlain                           # Create new trace
+//   ./gradlew runPlain -Pbaggage='...'           # Link to existing trace
+//   ./gradlew runPlain -PtraceName='my-service'   # Custom trace name
+//   ./gradlew runPlain -Pprompt='Hello world'     # Custom prompt
+task runPlain(type: JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.browserstack.sample.PlainJavaTracer'
+    workingDir = projectDir
+
+    def argsList = []
+    if (project.hasProperty('baggage')) argsList += ['--baggage', project.property('baggage')]
+    if (project.hasProperty('traceName')) argsList += ['--name', project.property('traceName')]
+    if (project.hasProperty('prompt')) argsList += ['--prompt', project.property('prompt')]
+    args = argsList
+}

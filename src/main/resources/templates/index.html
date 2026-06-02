@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrowserStack AI SDK - Java Sample App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f1117;
+            color: #e1e4e8;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a1f36 0%, #0d1117 100%);
+            border-bottom: 1px solid #21262d;
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header h1 {
+            font-size: 22px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #ff6b35, #f7c948);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header .badge {
+            background: #21262d;
+            color: #8b949e;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #21262d;
+            padding-bottom: 0;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            color: #8b949e;
+            border: none;
+            background: none;
+            font-size: 14px;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        a.tab.nav-tab { text-decoration: none; display: inline-block; }
+        a.tab.nav-tab::after { content: " ↗"; font-size: 11px; opacity: 0.5; }
+        .tab:hover { color: #e1e4e8; }
+        .tab.active {
+            color: #ff6b35;
+            border-bottom-color: #ff6b35;
+        }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .card {
+            background: #161b22;
+            border: 1px solid #21262d;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .card h3 {
+            font-size: 16px;
+            margin-bottom: 16px;
+            color: #f0f3f6;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card h3 .icon { font-size: 18px; }
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #8b949e;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px 14px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #e1e4e8;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #ff6b35;
+        }
+        textarea { resize: vertical; min-height: 80px; }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b35, #e85d26);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,107,53,0.3); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-secondary {
+            background: #21262d;
+            color: #e1e4e8;
+            border: 1px solid #30363d;
+        }
+        .btn-secondary:hover { background: #30363d; }
+        .result-box {
+            background: #0d1117;
+            border: 1px solid #21262d;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 400px;
+            overflow-y: auto;
+            display: none;
+        }
+        .result-box.visible { display: block; }
+        .result-box .success { color: #3fb950; }
+        .result-box .error { color: #f85149; }
+        .result-box .info { color: #58a6ff; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .provider-pills {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .pill {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            border: 1px solid #30363d;
+            background: #0d1117;
+            color: #8b949e;
+            transition: all 0.2s;
+        }
+        .pill.active {
+            background: #ff6b35;
+            color: white;
+            border-color: #ff6b35;
+        }
+        .pill.anthropic.active { background: #d4a574; border-color: #d4a574; color: #1a1a2e; }
+        .pill.springai.active { background: #6db33f; border-color: #6db33f; }
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 16px;
+            background: #161b22;
+            border: 1px solid #21262d;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #3fb950;
+            display: inline-block;
+            margin-right: 6px;
+        }
+        .items-list { margin-top: 10px; }
+        .item-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+        .item-row input { flex: 1; }
+        .item-row button {
+            padding: 6px 10px;
+            font-size: 16px;
+            background: none;
+            border: 1px solid #30363d;
+            color: #f85149;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .msg-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+            align-items: start;
+        }
+        .msg-row select { width: 120px; flex-shrink: 0; }
+        .msg-row textarea { flex: 1; min-height: 40px; }
+        .msg-row button {
+            padding: 6px 10px;
+            font-size: 16px;
+            background: none;
+            border: 1px solid #30363d;
+            color: #f85149;
+            border-radius: 4px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .csv-drop-zone {
+            border: 2px dashed #30363d;
+            border-radius: 8px;
+            padding: 24px;
+            text-align: center;
+            color: #8b949e;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 14px;
+        }
+        .csv-drop-zone:hover, .csv-drop-zone.dragover {
+            border-color: #ff6b35;
+            background: rgba(255, 107, 53, 0.05);
+        }
+        .csv-drop-zone .file-name {
+            color: #3fb950;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+        .sub-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+        }
+        .sub-tab {
+            padding: 6px 14px;
+            cursor: pointer;
+            color: #8b949e;
+            border: 1px solid #30363d;
+            background: #0d1117;
+            font-size: 13px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .sub-tab.active {
+            background: #21262d;
+            color: #e1e4e8;
+            border-color: #484f58;
+        }
+        .sub-panel { display: none; }
+        .sub-panel.active { display: block; }
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .header { padding: 16px 20px; }
+            .container { padding: 20px 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>BrowserStack AI SDK</h1>
+        <span class="badge">Java Sample App</span>
+    </div>
+
+    <div class="container">
+        <div class="status-bar">
+            <span><span class="status-dot"></span> SDK Connected</span>
+            <span style="color: #8b949e;">sdk.observe().init() active</span>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('auto-trace', this)">Auto-Tracing</button>
+            <button class="tab" onclick="showTab('manual-trace', this)">Manual Tracing</button>
+            <button class="tab" onclick="showTab('datasets', this)">Datasets</button>
+            <button class="tab" onclick="showTab('prompts', this)">Prompts</button>
+            <button class="tab" onclick="showTab('experiments', this)">Experiments</button>
+            <button class="tab" onclick="showTab('eval', this)">Evaluation</button>
+            <button class="tab" onclick="showTab('rag', this)">RAG Chat</button>
+            <button class="tab" onclick="showTab('agent', this)" style="position:relative;">Agent <span style="background:#ff6b35;color:white;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px;">NEW</span></button>
+            <a class="tab nav-tab" href="/pinecone">Pinecone</a>
+            <a class="tab nav-tab" href="/pii-demo">PII Demo</a>
+        </div>
+
+        <!-- Auto-Tracing -->
+        <div id="auto-trace" class="panel active">
+            <div class="grid-2">
+                <div class="card">
+                    <h3><span class="icon">~</span> Auto-Trace LLM Call</h3>
+                    <p style="color: #8b949e; font-size: 13px; margin-bottom: 16px;">
+                        Just call the LLM SDK normally. ByteBuddy instrumentation captures everything automatically.
+                    </p>
+
+                    <div class="provider-pills">
+                        <span class="pill active" onclick="selectProvider(this, 'openai')">OpenAI</span>
+                        <span class="pill anthropic" onclick="selectProvider(this, 'anthropic')">Anthropic</span>
+                        <span class="pill" onclick="selectProvider(this, 'bedrock')">AWS Bedrock</span>
+                        <span class="pill" onclick="selectProvider(this, 'gemini')">Gemini</span>
+                        <span class="pill" onclick="selectProvider(this, 'langchain4j')">LC4j + OpenAI</span>
+                        <span class="pill anthropic" onclick="selectProvider(this, 'langchain4j-anthropic')">LC4j + Anthropic</span>
+                        <span class="pill springai" onclick="selectProvider(this, 'springai')">Spring AI</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Prompt</label>
+                        <textarea id="at-prompt" rows="3">Explain what BrowserStack does in 2 sentences.</textarea>
+                    </div>
+
+                    <button class="btn btn-primary" id="at-btn" onclick="runAutoTrace()">
+                        Send &amp; Auto-Trace
+                    </button>
+
+                    <div id="at-result" class="result-box"></div>
+                </div>
+
+                <div class="card">
+                    <h3><span class="icon">&lt;/&gt;</span> How It Works</h3>
+                    <pre style="background: #0d1117; padding: 16px; border-radius: 6px; font-size: 13px; overflow-x: auto; color: #e1e4e8; line-height: 1.6;">
+<span style="color: #8b949e;">// 1. Initialize SDK once at startup</span>
+<span style="color: #ff7b72;">TestOps</span> sdk = <span style="color: #ff7b72;">TestOps</span>.fromEnv();
+sdk.observe().init();
+
+<span style="color: #8b949e;">// 2. Use any LLM client - auto-traced!</span>
+
+<span style="color: #8b949e;">// OpenAI</span>
+<span style="color: #ff7b72;">OpenAIClient</span> client = <span style="color: #ff7b72;">OpenAIOkHttpClient</span>
+    .builder().apiKey(key).build();
+client.chat().completions().create(params);
+
+<span style="color: #8b949e;">// Anthropic</span>
+<span style="color: #ff7b72;">AnthropicClient</span> ac = <span style="color: #ff7b72;">AnthropicOkHttpClient</span>
+    .builder().apiKey(key).build();
+ac.messages().create(params);
+
+<span style="color: #8b949e;">// LangChain4j</span>
+<span style="color: #ff7b72;">ChatLanguageModel</span> model = <span style="color: #ff7b72;">OpenAiChatModel</span>
+    .builder().apiKey(key).build();
+model.generate(messages);
+
+<span style="color: #8b949e;">// Spring AI</span>
+<span style="color: #ff7b72;">ChatModel</span> spring = new <span style="color: #ff7b72;">OpenAiChatModel</span>(api);
+spring.call(prompt);</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Manual Tracing -->
+        <div id="manual-trace" class="panel">
+            <div class="grid-2">
+                <div class="card">
+                    <h3><span class="icon">#</span> Create Trace Manually</h3>
+                    <p style="color: #8b949e; font-size: 13px; margin-bottom: 16px;">
+                        Build a full trace hierarchy: Trace &rarr; Span &rarr; Generation &rarr; Score
+                    </p>
+
+                    <div class="form-group">
+                        <label>Trace Name</label>
+                        <input type="text" id="mt-traceName" value="my-workflow"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Span Name</label>
+                        <input type="text" id="mt-spanName" value="processing-step"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Input</label>
+                        <textarea id="mt-input" rows="2">What is the capital of France?</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Output</label>
+                        <textarea id="mt-output" rows="2">The capital of France is Paris.</textarea>
+                    </div>
+
+                    <button class="btn btn-primary" id="mt-btn" onclick="runManualTrace()">
+                        Create Trace
+                    </button>
+
+                    <div id="mt-result" class="result-box"></div>
+                </div>
+
+                <div class="card">
+                    <h3><span class="icon">&lt;/&gt;</span> Manual Tracing Code</h3>
+                    <pre style="background: #0d1117; padding: 16px; border-radius: 6px; font-size: 13px; overflow-x: auto; color: #e1e4e8; line-height: 1.6;">
+<span style="color: #ff7b72;">TraceManager</span> tm = sdk.traceManager();
+
+<span style="color: #8b949e;">// Create trace</span>
+<span style="color: #ff7b72;">Trace</span> trace = tm.trace(<span style="color: #ff7b72;">TraceBody</span>.builder()
+    .name(<span style="color: #a5d6ff;">"my-workflow"</span>)
+    .input(<span style="color: #a5d6ff;">"user question"</span>)
+    .build());
+
+<span style="color: #8b949e;">// Add span</span>
+<span style="color: #ff7b72;">Span</span> span = trace.span(<span style="color: #ff7b72;">SpanBody</span>.builder()
+    .name(<span style="color: #a5d6ff;">"processing"</span>)
+    .input(<span style="color: #a5d6ff;">"step input"</span>)
+    .build());
+
+<span style="color: #8b949e;">// Add generation</span>
+<span style="color: #ff7b72;">Generation</span> gen = span.generation(
+    <span style="color: #ff7b72;">GenerationBody</span>.builder()
+        .name(<span style="color: #a5d6ff;">"llm-call"</span>)
+        .model(<span style="color: #a5d6ff;">"gpt-4o"</span>)
+        .input(<span style="color: #a5d6ff;">"prompt"</span>)
+        .output(<span style="color: #a5d6ff;">"response"</span>)
+        .build());
+gen.end();
+span.end();
+
+<span style="color: #8b949e;">// Score the trace</span>
+trace.score(<span style="color: #ff7b72;">ScoreBody</span>.builder()
+    .name(<span style="color: #a5d6ff;">"quality"</span>).value(<span style="color: #79c0ff;">0.95</span>)
+    .build());
+
+tm.flush();</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Datasets -->
+        <div id="datasets" class="panel">
+            <div class="grid-2">
+                <div class="card">
+                    <h3><span class="icon">+</span> Create Dataset</h3>
+                    <div class="form-group">
+                        <label>Dataset Name</label>
+                        <input type="text" id="ds-name" placeholder="my-dataset"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <input type="text" id="ds-desc" value="Created from sample app"/>
+                    </div>
+                    <button class="btn btn-primary" onclick="createDataset()">Create Dataset</button>
+                    <div id="ds-create-result" class="result-box"></div>
+                </div>
+
+                <div class="card">
+                    <h3><span class="icon">+</span> Add Items to Dataset</h3>
+                    <div class="form-group">
+                        <label>Dataset Name</label>
+                        <input type="text" id="ds-items-name" placeholder="my-dataset"/>
+                    </div>
+
+                    <div class="sub-tabs">
+                        <button class="sub-tab active" onclick="showSubTab(this, 'ds-manual')">Manual Entry</button>
+                        <button class="sub-tab" onclick="showSubTab(this, 'ds-csv')">CSV Upload</button>
+                    </div>
+
+                    <div id="ds-manual" class="sub-panel active">
+                        <div id="ds-items-list" class="items-list">
+                            <div class="item-row">
+                                <input type="text" placeholder="Input" value="What is 2+2?"/>
+                                <input type="text" placeholder="Expected Output" value="4"/>
+                                <button onclick="this.parentElement.remove()">&times;</button>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 8px; margin-top: 10px;">
+                            <button class="btn btn-secondary" onclick="addItemRow()">+ Add Row</button>
+                            <button class="btn btn-primary" onclick="addDatasetItems()">Add Items</button>
+                        </div>
+                    </div>
+
+                    <div id="ds-csv" class="sub-panel">
+                        <div id="csv-drop-zone" class="csv-drop-zone"
+                             ondragover="event.preventDefault(); this.classList.add('dragover')"
+                             ondragleave="this.classList.remove('dragover')"
+                             ondrop="handleCsvDrop(event)"
+                             onclick="document.getElementById('csv-file-input').click()">
+                            Drop CSV file here or click to browse
+                            <br><span style="font-size: 12px; margin-top: 4px; display: block;">
+                                Columns: input, expectedOutput, context (optional)
+                            </span>
+                            <div id="csv-file-name" class="file-name"></div>
+                        </div>
+                        <input type="file" id="csv-file-input" accept=".csv" style="display:none" onchange="handleCsvSelect(this)"/>
+                        <button class="btn btn-primary" onclick="uploadCsv()">Upload CSV</button>
+                    </div>
+
+                    <div id="ds-items-result" class="result-box"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3><span class="icon">=</span> List Datasets</h3>
+                <button class="btn btn-primary" onclick="listDatasets()">Refresh</button>
+                <div id="ds-list-result" class="result-box"></div>
+            </div>
+        </div>
+
+        <!-- Prompts -->
+        <div id="prompts" class="panel">
+            <div class="grid-2">
+                <div class="card">
+                    <h3><span class="icon">+</span> Create Prompt</h3>
+
+                    <div class="sub-tabs">
+                        <button class="sub-tab active" onclick="showSubTab(this, 'pr-text')">Text Prompt</button>
+                        <button class="sub-tab" onclick="showSubTab(this, 'pr-chat')">Chat Prompt</button>
+                    </div>
+
+                    <div id="pr-text" class="sub-panel active">
+                        <div class="form-group">
+                            <label>Prompt Name</label>
+                            <input type="text" id="pr-text-name" placeholder="my-text-prompt"/>
+                        </div>
+                        <div class="form-group">
+                            <label>Template</label>
+                            <textarea id="pr-template" rows="3">Answer the following question concisely: {{input}}</textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Labels (comma-separated)</label>
+                            <input type="text" id="pr-text-labels" value="latest, production"/>
+                        </div>
+                        <button class="btn btn-primary" onclick="createTextPrompt()">Create Text Prompt</button>
+                    </div>
+
+                    <div id="pr-chat" class="sub-panel">
+                        <div class="form-group">
+                            <label>Prompt Name</label>
+                            <input type="text" id="pr-chat-name" placeholder="my-chat-prompt"/>
+                        </div>
+                        <div class="form-group">
+                            <label>Messages</label>
+                        </div>
+                        <div id="pr-messages-list">
+                            <div class="msg-row">
+                                <select>
+                                    <option value="system">system</option>
+                                    <option value="user" selected>user</option>
+                                    <option value="assistant">assistant</option>
+                                </select>
+                                <textarea rows="2">You are a helpful assistant that answers questions about {{topic}}.</textarea>
+                                <button onclick="this.parentElement.remove()">&times;</button>
+                            </div>
+                            <div class="msg-row">
+                                <select>
+                                    <option value="system">system</option>
+                                    <option value="user" selected>user</option>
+                                    <option value="assistant">assistant</option>
+                                </select>
+                                <textarea rows="2">{{input}}</textarea>
+                                <button onclick="this.parentElement.remove()">&times;</button>
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-top: 8px;">
+                            <label>Labels (comma-separated)</label>
+                            <input type="text" id="pr-chat-labels" value="latest"/>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-secondary" onclick="addMsgRow()">+ Add Message</button>
+                            <button class="btn btn-primary" onclick="createChatPrompt()">Create Chat Prompt</button>
+                        </div>
+                    </div>
+
+                    <div id="pr-create-result" class="result-box"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Experiments -->
+        <div id="experiments" class="panel">
+            <div class="grid-2">
+                <div class="card">
+                    <h3><span class="icon">+</span> Create Experiment</h3>
+                    <p style="color: #8b949e; font-size: 13px; margin-bottom: 16px;">
+                        Create an experiment by linking a prompt, dataset, and evaluator list.
+                    </p>
+                    <div class="form-group">
+                        <label>Experiment Name</label>
+                        <input type="text" id="exp-name" placeholder="my-experiment"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <input type="text" id="exp-desc" value="Sample experiment"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Evaluator List ID</label>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="exp-evaluator-list-id" placeholder="evl_..."/>
+                            <button class="btn btn-secondary" onclick="loadEvaluatorLists()" style="white-space: nowrap;">Load</button>
+                        </div>
+                    </div>
+
+                    <div class="sub-tabs">
+                        <button class="sub-tab active" onclick="showSubTab(this, 'exp-prompt-mode')">Prompt + Dataset</button>
+                        <button class="sub-tab" onclick="showSubTab(this, 'exp-tag-mode')">Dataset Run Tag</button>
+                    </div>
+
+                    <div id="exp-prompt-mode" class="sub-panel active">
+                        <div class="form-group">
+                            <label>Prompt ID</label>
+                            <input type="text" id="exp-prompt-id" placeholder="pmt_..."/>
+                        </div>
+                        <div class="form-group">
+                            <label>Dataset ID</label>
+                            <input type="text" id="exp-dataset-id" placeholder="ds_..."/>
+                        </div>
+                    </div>
+
+                    <div id="exp-tag-mode" class="sub-panel">
+                        <div class="form-group">
+                            <label>Dataset Run Tag ID</label>
+                            <input type="text" id="exp-tag-id" placeholder="drt_..."/>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="createExperiment()">Create Experiment</button>
+                    <div id="exp-create-result" class="result-box"></div>
+                </div>
+
+                <div class="card">
+                    <h3><span class="icon">></span> Run Experiment</h3>
+                    <p style="color: #8b949e; font-size: 13px; margin-bottom: 16px;">
+                        Start an experiment run for a previously created experiment.
+                    </p>
+                    <div class="form-group">
+                        <label>Experiment ID</label>
+                        <input type="text" id="exp-run-id" placeholder="exp_..."/>
+                    </div>
+                    <button class="btn btn-primary" id="exp-run-btn" onclick="runExperiment()">Run Experiment</button>
+                    <div id="exp-run-result" class="result-box"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3><span class="icon">=</span> List Experiments</h3>
+                <button class="btn btn-primary" onclick="listExperiments()">Refresh</button>
+                <div id="exp-list-result" class="result-box"></div>
+            </div>
+        </div>
+
+        <!-- Evaluation -->
+        <div id="eval" class="panel">
+            <div class="grid-2">
+                <div class="card">
+                    <h3><span class="icon">*</span> Run Evaluation</h3>
+                    <p style="color: #8b949e; font-size: 13px; margin-bottom: 16px;">
+                        Execute an evaluator metric against input/output data.
+                    </p>
+
+                    <div class="form-group">
+                        <label>Metric</label>
+                        <select id="ev-metric">
+                            <option value="answer_relevance">answer_relevance</option>
+                            <option value="answer_correctness">answer_correctness</option>
+                            <option value="hallucination">hallucination</option>
+                            <option value="context_precision">context_precision</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Input (Question)</label>
+                        <textarea id="ev-input" rows="2">What is the capital of France?</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Output (LLM Response)</label>
+                        <textarea id="ev-output" rows="2">The capital of France is Paris.</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Expected Output (Ground Truth)</label>
+                        <textarea id="ev-expected" rows="2">Paris</textarea>
+                    </div>
+
+                    <button class="btn btn-primary" id="ev-btn" onclick="runEval()">
+                        Run Evaluation
+                    </button>
+
+                    <div id="ev-result" class="result-box"></div>
+                </div>
+
+                <div class="card">
+                    <h3><span class="icon">&lt;/&gt;</span> Evaluation Code</h3>
+                    <pre style="background: #0d1117; padding: 16px; border-radius: 6px; font-size: 13px; overflow-x: auto; color: #e1e4e8; line-height: 1.6;">
+<span style="color: #ff7b72;">EvaluationExecutionResponse</span> resp =
+  sdk.evaluationExecution().evaluate(
+    <span style="color: #ff7b72;">EvaluationExecutionRequest</span>.builder()
+      .evaluators(List.of(
+        <span style="color: #ff7b72;">EvaluatorSpec</span>.builder()
+          .metricName(<span style="color: #a5d6ff;">"answer_relevance"</span>)
+          .build()
+      ))
+      .data(<span style="color: #ff7b72;">EvaluationData</span>.builder()
+        .input(<span style="color: #a5d6ff;">"question"</span>)
+        .output(<span style="color: #a5d6ff;">"llm response"</span>)
+        .expectedOutput(<span style="color: #a5d6ff;">"ground truth"</span>)
+        .build())
+      .build()
+  );
+
+<span style="color: #8b949e;">// Get results</span>
+resp.getResults().forEach(r -> {
+  System.out.println(r.getScore());
+  System.out.println(r.getReasoning());
+});</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- RAG Chat -->
+        <div id="rag" class="panel">
+            <div class="grid-2">
+                <div class="card">
+                    <h3><span class="icon">&#x1F310;</span> Ingest Web Page</h3>
+                    <p style="color: #8b949e; font-size: 13px; margin-bottom: 16px;">
+                        Paste a URL to fetch, chunk, and embed its content. You can ingest multiple pages.
+                    </p>
+                    <div class="form-group">
+                        <label>URL</label>
+                        <input type="url" id="rag-url" placeholder="https://example.com/article" />
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button class="btn btn-primary" id="rag-ingest-btn" onclick="ragIngest()">Ingest URL</button>
+                        <button class="btn btn-secondary" onclick="ragClear()">Clear Session</button>
+                    </div>
+                    <div id="rag-ingest-result" class="result-box"></div>
+
+                    <div id="rag-session-info" style="margin-top:16px;padding:12px;background:#0d1117;border:1px solid #21262d;border-radius:8px;font-size:13px;display:none;">
+                        <div style="color:#58a6ff;font-weight:500;margin-bottom:6px;">Ingested Sources</div>
+                        <div id="rag-sources-list" style="color:#8b949e;"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3><span class="icon">&#x1F4AC;</span> Ask Questions</h3>
+                    <p style="color: #8b949e; font-size: 13px; margin-bottom: 16px;">
+                        Ask questions about the ingested content. Uses retrieval-augmented generation with manual + auto tracing.
+                    </p>
+
+                    <div id="rag-chat-messages" style="min-height:200px;max-height:400px;overflow-y:auto;background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:16px;margin-bottom:14px;">
+                        <div style="color:#8b949e;text-align:center;padding:40px 0;font-size:13px;">
+                            Ingest a URL first, then ask questions here.
+                        </div>
+                    </div>
+
+                    <div style="display:flex;gap:8px;">
+                        <input type="text" id="rag-question" placeholder="Ask a question about the ingested content..."
+                               style="flex:1;" onkeydown="if(event.key==='Enter')ragAsk()" />
+                        <button class="btn btn-primary" id="rag-ask-btn" onclick="ragAsk()">Ask</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:4px;">
+                <h3><span class="icon">&#x1F50D;</span> How It Works</h3>
+                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;text-align:center;font-size:13px;">
+                    <div style="background:#0d1117;padding:14px;border-radius:8px;border:1px solid #21262d;">
+                        <div style="font-size:20px;margin-bottom:6px;">1</div>
+                        <div style="color:#58a6ff;font-weight:500;">Fetch</div>
+                        <div style="color:#8b949e;font-size:11px;margin-top:4px;">JSoup parses HTML from URL</div>
+                        <div style="color:#3fb950;font-size:10px;margin-top:4px;">Manual Trace: fetch-url span</div>
+                    </div>
+                    <div style="background:#0d1117;padding:14px;border-radius:8px;border:1px solid #21262d;">
+                        <div style="font-size:20px;margin-bottom:6px;">2</div>
+                        <div style="color:#58a6ff;font-weight:500;">Chunk</div>
+                        <div style="color:#8b949e;font-size:11px;margin-top:4px;">Split text into 500-char chunks</div>
+                        <div style="color:#3fb950;font-size:10px;margin-top:4px;">Manual Trace: chunk-text span</div>
+                    </div>
+                    <div style="background:#0d1117;padding:14px;border-radius:8px;border:1px solid #21262d;">
+                        <div style="font-size:20px;margin-bottom:6px;">3</div>
+                        <div style="color:#58a6ff;font-weight:500;">Embed</div>
+                        <div style="color:#8b949e;font-size:11px;margin-top:4px;">OpenAI text-embedding-3-small</div>
+                        <div style="color:#ff6b35;font-size:10px;margin-top:4px;">Auto-Traced by ByteBuddy</div>
+                    </div>
+                    <div style="background:#0d1117;padding:14px;border-radius:8px;border:1px solid #21262d;">
+                        <div style="font-size:20px;margin-bottom:6px;">4</div>
+                        <div style="color:#58a6ff;font-weight:500;">Retrieve</div>
+                        <div style="color:#8b949e;font-size:11px;margin-top:4px;">Cosine similarity top-5</div>
+                        <div style="color:#3fb950;font-size:10px;margin-top:4px;">Manual Trace: retrieve span</div>
+                    </div>
+                    <div style="background:#0d1117;padding:14px;border-radius:8px;border:1px solid #21262d;">
+                        <div style="font-size:20px;margin-bottom:6px;">5</div>
+                        <div style="color:#58a6ff;font-weight:500;">Generate</div>
+                        <div style="color:#8b949e;font-size:11px;margin-top:4px;">GPT-4o-mini with context</div>
+                        <div style="color:#ff6b35;font-size:10px;margin-top:4px;">Auto-Traced by ByteBuddy</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Agent Chat -->
+        <div id="agent" class="panel">
+            <div style="display:grid;grid-template-columns:300px 1fr;gap:20px;height:600px;">
+                <!-- Left: Tools Panel -->
+                <div style="display:flex;flex-direction:column;gap:16px;">
+                    <div class="card" style="flex:1;">
+                        <h3>Available Tools</h3>
+                        <p style="color:#8b949e;font-size:13px;margin-bottom:12px;">The agent can autonomously call these tools based on your question.</p>
+                        <div id="agent-tools-list" style="display:flex;flex-direction:column;gap:8px;">
+                            <div style="padding:10px;background:#161b22;border-radius:6px;border:1px solid #21262d;">
+                                <div style="color:#58a6ff;font-weight:500;font-size:13px;">getCurrentDateTime</div>
+                                <div style="color:#8b949e;font-size:11px;margin-top:2px;">Get the current date and time</div>
+                            </div>
+                            <div style="padding:10px;background:#161b22;border-radius:6px;border:1px solid #21262d;">
+                                <div style="color:#58a6ff;font-weight:500;font-size:13px;">getWeather</div>
+                                <div style="color:#8b949e;font-size:11px;margin-top:2px;">Get weather for a city (mock data)</div>
+                            </div>
+                            <div style="padding:10px;background:#161b22;border-radius:6px;border:1px solid #21262d;">
+                                <div style="color:#58a6ff;font-weight:500;font-size:13px;">calculate</div>
+                                <div style="color:#8b949e;font-size:11px;margin-top:2px;">Evaluate math expressions</div>
+                            </div>
+                            <div style="padding:10px;background:#161b22;border-radius:6px;border:1px solid #21262d;">
+                                <div style="color:#58a6ff;font-weight:500;font-size:13px;">searchWeb</div>
+                                <div style="color:#8b949e;font-size:11px;margin-top:2px;">Search the web (mock data)</div>
+                            </div>
+                            <div style="padding:10px;background:#161b22;border-radius:6px;border:1px solid #21262d;">
+                                <div style="color:#58a6ff;font-weight:500;font-size:13px;">convertUnits</div>
+                                <div style="color:#8b949e;font-size:11px;margin-top:2px;">Convert units (km/miles, kg/lbs, C/F)</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card" style="padding:12px;">
+                        <div style="color:#8b949e;font-size:12px;">Powered by</div>
+                        <div style="color:#58a6ff;font-weight:500;font-size:13px;">Spring AI + OpenAI gpt-4o-mini</div>
+                        <div style="color:#8b949e;font-size:11px;margin-top:4px;">Auto-traced by ByteBuddy + Manual traces</div>
+                    </div>
+                </div>
+                <!-- Right: Chat -->
+                <div class="card" style="display:flex;flex-direction:column;">
+                    <h3 style="margin-bottom:12px;">Agent Chat</h3>
+                    <div id="agent-messages" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:8px;">
+                        <div style="color:#8b949e;font-style:italic;text-align:center;margin-top:40px;">
+                            Ask the agent anything! Try questions like:<br>
+                            "What's the weather in Paris and what time is it?"<br>
+                            "Convert 100 miles to km and calculate 2^10"<br>
+                            "Search for quantum computing and tell me about it"
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:12px;">
+                        <input type="text" id="agent-question" placeholder="Ask the agent a question..."
+                               style="flex:1;" onkeydown="if(event.key==='Enter')agentChat()" />
+                        <button class="btn" onclick="agentChat()">Send</button>
+                    </div>
+                </div>
+            </div>
+            <!-- How it works -->
+            <div class="card" style="margin-top:20px;">
+                <h3 style="margin-bottom:12px;">How Agent Tool Calling Works</h3>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <div style="background:#161b22;padding:10px 16px;border-radius:8px;border:1px solid #21262d;text-align:center;">
+                        <div style="color:#58a6ff;font-weight:500;">User Question</div>
+                        <div style="color:#8b949e;font-size:11px;margin-top:4px;">Natural language query</div>
+                    </div>
+                    <div style="color:#8b949e;">&#8594;</div>
+                    <div style="background:#161b22;padding:10px 16px;border-radius:8px;border:1px solid #21262d;text-align:center;">
+                        <div style="color:#58a6ff;font-weight:500;">LLM Decides</div>
+                        <div style="color:#8b949e;font-size:11px;margin-top:4px;">Which tools to call</div>
+                        <div style="color:#ff6b35;font-size:10px;margin-top:4px;">Auto-Traced</div>
+                    </div>
+                    <div style="color:#8b949e;">&#8594;</div>
+                    <div style="background:#161b22;padding:10px 16px;border-radius:8px;border:1px solid #21262d;text-align:center;">
+                        <div style="color:#58a6ff;font-weight:500;">Execute Tools</div>
+                        <div style="color:#8b949e;font-size:11px;margin-top:4px;">@Tool annotated methods</div>
+                        <div style="color:#3fb950;font-size:10px;margin-top:4px;">Manual-Traced (events)</div>
+                    </div>
+                    <div style="color:#8b949e;">&#8594;</div>
+                    <div style="background:#161b22;padding:10px 16px;border-radius:8px;border:1px solid #21262d;text-align:center;">
+                        <div style="color:#58a6ff;font-weight:500;">LLM Synthesizes</div>
+                        <div style="color:#8b949e;font-size:11px;margin-top:4px;">Final answer with tool results</div>
+                        <div style="color:#ff6b35;font-size:10px;margin-top:4px;">Auto-Traced</div>
+                    </div>
+                    <div style="color:#8b949e;">&#8594;</div>
+                    <div style="background:#161b22;padding:10px 16px;border-radius:8px;border:1px solid #21262d;text-align:center;">
+                        <div style="color:#58a6ff;font-weight:500;">Response</div>
+                        <div style="color:#8b949e;font-size:11px;margin-top:4px;">Answer sent to user</div>
+                    </div>
+                </div>
+                <p style="color:#8b949e;font-size:12px;margin-top:12px;">
+                    The LLM may call multiple tools in sequence or parallel. Spring AI's ChatClient manages the tool-calling loop internally.
+                    Each LLM call is auto-traced by ByteBuddy. The overall agent execution and tool call events are manually traced.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let selectedProvider = 'openai';
+        let csvFile = null;
+
+        function showTab(name, el) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.getElementById(name).classList.add('active');
+            // Use the passed element, falling back to event.currentTarget to handle child elements (e.g. NEW badge)
+            var btn = el || (event && event.currentTarget);
+            if (btn) btn.classList.add('active');
+        }
+
+        function showSubTab(el, panelId) {
+            const parent = el.closest('.card');
+            parent.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+            parent.querySelectorAll('.sub-panel').forEach(p => p.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById(panelId).classList.add('active');
+        }
+
+        function selectProvider(el, provider) {
+            selectedProvider = provider;
+            el.closest('.provider-pills').querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function showResult(id, data, isError) {
+            const box = document.getElementById(id);
+            box.classList.add('visible');
+            const cls = isError ? 'error' : 'success';
+            box.innerHTML = `<span class="${cls}">${JSON.stringify(data, null, 2)}</span>`;
+        }
+
+        function setLoading(btnId, loading) {
+            const btn = document.getElementById(btnId);
+            if (loading) {
+                btn.disabled = true;
+                btn.dataset.orig = btn.innerHTML;
+                btn.innerHTML = '<span class="spinner"></span> Running...';
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = btn.dataset.orig;
+            }
+        }
+
+        async function apiCall(url, body) {
+            const resp = await fetch(url, {
+                method: body ? 'POST' : 'GET',
+                headers: body ? { 'Content-Type': 'application/json' } : {},
+                body: body ? JSON.stringify(body) : undefined,
+            });
+            return resp.json();
+        }
+
+        // ── Auto-Tracing ──────────────────────────────────────
+
+        async function runAutoTrace() {
+            const prompt = document.getElementById('at-prompt').value;
+            setLoading('at-btn', true);
+            try {
+                const data = await apiCall(`/auto-trace/${selectedProvider}`, { prompt });
+                showResult('at-result', data, data.error);
+            } catch (e) {
+                showResult('at-result', { error: e.message }, true);
+            }
+            setLoading('at-btn', false);
+        }
+
+        // ── Manual Tracing ────────────────────────────────────
+
+        async function runManualTrace() {
+            setLoading('mt-btn', true);
+            try {
+                const data = await apiCall('/manual-trace', {
+                    traceName: document.getElementById('mt-traceName').value,
+                    spanName: document.getElementById('mt-spanName').value,
+                    input: document.getElementById('mt-input').value,
+                    output: document.getElementById('mt-output').value,
+                });
+                showResult('mt-result', data, data.error);
+            } catch (e) {
+                showResult('mt-result', { error: e.message }, true);
+            }
+            setLoading('mt-btn', false);
+        }
+
+        // ── Datasets ──────────────────────────────────────────
+
+        async function createDataset() {
+            try {
+                const data = await apiCall('/datasets/create', {
+                    name: document.getElementById('ds-name').value || ('sample-' + Date.now()),
+                    description: document.getElementById('ds-desc').value,
+                });
+                showResult('ds-create-result', data, data.error);
+            } catch (e) {
+                showResult('ds-create-result', { error: e.message }, true);
+            }
+        }
+
+        function addItemRow() {
+            const list = document.getElementById('ds-items-list');
+            const row = document.createElement('div');
+            row.className = 'item-row';
+            row.innerHTML = `
+                <input type="text" placeholder="Input"/>
+                <input type="text" placeholder="Expected Output"/>
+                <button onclick="this.parentElement.remove()">&times;</button>`;
+            list.appendChild(row);
+        }
+
+        async function addDatasetItems() {
+            const rows = document.querySelectorAll('#ds-items-list .item-row');
+            const items = [];
+            rows.forEach(r => {
+                const inputs = r.querySelectorAll('input');
+                if (inputs[0].value) {
+                    items.push({ input: inputs[0].value, expectedOutput: inputs[1].value });
+                }
+            });
+            try {
+                const data = await apiCall('/datasets/add-items', {
+                    datasetName: document.getElementById('ds-items-name').value,
+                    items
+                });
+                showResult('ds-items-result', data, data.error);
+            } catch (e) {
+                showResult('ds-items-result', { error: e.message }, true);
+            }
+        }
+
+        function handleCsvDrop(event) {
+            event.preventDefault();
+            event.target.closest('.csv-drop-zone').classList.remove('dragover');
+            if (event.dataTransfer.files.length > 0) {
+                csvFile = event.dataTransfer.files[0];
+                document.getElementById('csv-file-name').textContent = csvFile.name;
+            }
+        }
+
+        function handleCsvSelect(input) {
+            if (input.files.length > 0) {
+                csvFile = input.files[0];
+                document.getElementById('csv-file-name').textContent = csvFile.name;
+            }
+        }
+
+        async function uploadCsv() {
+            if (!csvFile) {
+                showResult('ds-items-result', { error: 'No CSV file selected' }, true);
+                return;
+            }
+            const datasetName = document.getElementById('ds-items-name').value;
+            if (!datasetName) {
+                showResult('ds-items-result', { error: 'Dataset name is required' }, true);
+                return;
+            }
+            const formData = new FormData();
+            formData.append('datasetName', datasetName);
+            formData.append('file', csvFile);
+            try {
+                const resp = await fetch('/datasets/upload-csv', { method: 'POST', body: formData });
+                const data = await resp.json();
+                showResult('ds-items-result', data, data.error);
+            } catch (e) {
+                showResult('ds-items-result', { error: e.message }, true);
+            }
+        }
+
+        async function listDatasets() {
+            try {
+                const data = await apiCall('/datasets/list');
+                showResult('ds-list-result', data, data.error);
+            } catch (e) {
+                showResult('ds-list-result', { error: e.message }, true);
+            }
+        }
+
+        // ── Prompts ───────────────────────────────────────────
+
+        async function createTextPrompt() {
+            const labels = document.getElementById('pr-text-labels').value
+                .split(',').map(s => s.trim()).filter(Boolean);
+            try {
+                const data = await apiCall('/prompts/create-text', {
+                    name: document.getElementById('pr-text-name').value || ('prompt-' + Date.now()),
+                    template: document.getElementById('pr-template').value,
+                    labels,
+                });
+                showResult('pr-create-result', data, data.error);
+            } catch (e) {
+                showResult('pr-create-result', { error: e.message }, true);
+            }
+        }
+
+        function addMsgRow() {
+            const list = document.getElementById('pr-messages-list');
+            const row = document.createElement('div');
+            row.className = 'msg-row';
+            row.innerHTML = `
+                <select>
+                    <option value="system">system</option>
+                    <option value="user" selected>user</option>
+                    <option value="assistant">assistant</option>
+                </select>
+                <textarea rows="2" placeholder="Message content..."></textarea>
+                <button onclick="this.parentElement.remove()">&times;</button>`;
+            list.appendChild(row);
+        }
+
+        async function createChatPrompt() {
+            const rows = document.querySelectorAll('#pr-messages-list .msg-row');
+            const messages = [];
+            rows.forEach(r => {
+                const role = r.querySelector('select').value;
+                const content = r.querySelector('textarea').value;
+                if (content) messages.push({ role, content });
+            });
+            const labels = document.getElementById('pr-chat-labels').value
+                .split(',').map(s => s.trim()).filter(Boolean);
+            try {
+                const data = await apiCall('/prompts/create-chat', {
+                    name: document.getElementById('pr-chat-name').value || ('chat-prompt-' + Date.now()),
+                    messages,
+                    labels,
+                });
+                showResult('pr-create-result', data, data.error);
+            } catch (e) {
+                showResult('pr-create-result', { error: e.message }, true);
+            }
+        }
+
+        // ── Experiments ───────────────────────────────────────
+
+        async function createExperiment() {
+            const body = {
+                name: document.getElementById('exp-name').value || ('experiment-' + Date.now()),
+                description: document.getElementById('exp-desc').value,
+                evaluatorListId: document.getElementById('exp-evaluator-list-id').value,
+            };
+            const tagId = document.getElementById('exp-tag-id');
+            if (tagId && tagId.value) {
+                body.datasetRunTagId = tagId.value;
+            } else {
+                body.promptId = document.getElementById('exp-prompt-id').value;
+                body.datasetId = document.getElementById('exp-dataset-id').value;
+            }
+            try {
+                const data = await apiCall('/experiments/create', body);
+                showResult('exp-create-result', data, data.error);
+            } catch (e) {
+                showResult('exp-create-result', { error: e.message }, true);
+            }
+        }
+
+        async function runExperiment() {
+            const experimentId = document.getElementById('exp-run-id').value;
+            if (!experimentId) {
+                showResult('exp-run-result', { error: 'Experiment ID is required' }, true);
+                return;
+            }
+            setLoading('exp-run-btn', true);
+            try {
+                const data = await apiCall('/experiments/run', { experimentId });
+                showResult('exp-run-result', data, data.error);
+            } catch (e) {
+                showResult('exp-run-result', { error: e.message }, true);
+            }
+            setLoading('exp-run-btn', false);
+        }
+
+        async function listExperiments() {
+            try {
+                const data = await apiCall('/experiments/list');
+                showResult('exp-list-result', data, data.error);
+            } catch (e) {
+                showResult('exp-list-result', { error: e.message }, true);
+            }
+        }
+
+        async function loadEvaluatorLists() {
+            try {
+                const data = await apiCall('/evaluator-lists/list');
+                if (data.evaluatorLists && data.evaluatorLists.length > 0) {
+                    const first = data.evaluatorLists[0];
+                    document.getElementById('exp-evaluator-list-id').value = first.id;
+                }
+                showResult('exp-create-result', data, data.error);
+            } catch (e) {
+                showResult('exp-create-result', { error: e.message }, true);
+            }
+        }
+
+        // ── Evaluation ────────────────────────────────────────
+
+        async function runEval() {
+            setLoading('ev-btn', true);
+            try {
+                const data = await apiCall('/eval/execute', {
+                    metric: document.getElementById('ev-metric').value,
+                    input: document.getElementById('ev-input').value,
+                    output: document.getElementById('ev-output').value,
+                    expectedOutput: document.getElementById('ev-expected').value,
+                });
+                showResult('ev-result', data, data.error);
+            } catch (e) {
+                showResult('ev-result', { error: e.message }, true);
+            }
+            setLoading('ev-btn', false);
+        }
+
+        // ── RAG Chat ─────────────────────────────────────────────
+
+        const ragSessionId = 'rag-' + Date.now();
+        let ragChatHistory = [];
+
+        async function ragIngest() {
+            const url = document.getElementById('rag-url').value.trim();
+            if (!url) { showResult('rag-ingest-result', { error: 'Please enter a URL' }, true); return; }
+            setLoading('rag-ingest-btn', true);
+            try {
+                const data = await apiCall('/rag/ingest', { url, sessionId: ragSessionId });
+                showResult('rag-ingest-result', data, data.error);
+                if (!data.error) {
+                    document.getElementById('rag-url').value = '';
+                    ragRefreshSession();
+                }
+            } catch (e) {
+                showResult('rag-ingest-result', { error: e.message }, true);
+            }
+            setLoading('rag-ingest-btn', false);
+        }
+
+        async function ragAsk() {
+            const question = document.getElementById('rag-question').value.trim();
+            if (!question) return;
+            document.getElementById('rag-question').value = '';
+
+            const chatBox = document.getElementById('rag-chat-messages');
+            // Clear placeholder if first message
+            if (ragChatHistory.length === 0) chatBox.innerHTML = '';
+
+            // Add user message
+            ragChatHistory.push({ role: 'user', text: question });
+            chatBox.innerHTML += `<div style="margin-bottom:12px;"><span style="color:#ff6b35;font-weight:500;">You:</span> <span>${escapeHtml(question)}</span></div>`;
+
+            // Add loading indicator
+            const loadingId = 'rag-loading-' + Date.now();
+            chatBox.innerHTML += `<div id="${loadingId}" style="margin-bottom:12px;color:#8b949e;"><span class="spinner"></span> Thinking...</div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            setLoading('rag-ask-btn', true);
+            try {
+                const data = await apiCall('/rag/ask', { question, sessionId: ragSessionId });
+                const loadEl = document.getElementById(loadingId);
+                if (loadEl) loadEl.remove();
+
+                if (data.error) {
+                    chatBox.innerHTML += `<div style="margin-bottom:12px;color:#f85149;">Error: ${escapeHtml(data.error)}</div>`;
+                } else {
+                    ragChatHistory.push({ role: 'assistant', text: data.answer });
+                    let sourcesHtml = '';
+                    if (data.sourcesUsed && data.sourcesUsed.length > 0) {
+                        sourcesHtml = `<div style="margin-top:6px;font-size:11px;color:#8b949e;">Sources: ${data.sourcesUsed.map(s =>
+                            `<span style="background:#21262d;padding:2px 6px;border-radius:4px;margin-right:4px;" title="${escapeHtml(s.preview)}">score: ${s.score}</span>`
+                        ).join('')}</div>`;
+                    }
+                    let traceHtml = data.traceUrl ? `<div style="margin-top:4px;font-size:11px;"><a href="${data.traceUrl}" target="_blank" style="color:#58a6ff;text-decoration:none;">View trace &rarr;</a></div>` : '';
+                    chatBox.innerHTML += `<div style="margin-bottom:12px;padding:10px;background:#161b22;border-radius:8px;border:1px solid #21262d;">
+                        <span style="color:#3fb950;font-weight:500;">Assistant:</span>
+                        <div style="margin-top:4px;line-height:1.5;">${escapeHtml(data.answer)}</div>
+                        ${sourcesHtml}${traceHtml}
+                    </div>`;
+                }
+            } catch (e) {
+                const loadEl = document.getElementById(loadingId);
+                if (loadEl) loadEl.remove();
+                chatBox.innerHTML += `<div style="margin-bottom:12px;color:#f85149;">Error: ${escapeHtml(e.message)}</div>`;
+            }
+            chatBox.scrollTop = chatBox.scrollHeight;
+            setLoading('rag-ask-btn', false);
+        }
+
+        async function ragClear() {
+            await apiCall('/rag/clear', { sessionId: ragSessionId });
+            ragChatHistory = [];
+            document.getElementById('rag-chat-messages').innerHTML = `<div style="color:#8b949e;text-align:center;padding:40px 0;font-size:13px;">Ingest a URL first, then ask questions here.</div>`;
+            document.getElementById('rag-session-info').style.display = 'none';
+            showResult('rag-ingest-result', { status: 'Session cleared' }, false);
+        }
+
+        async function ragRefreshSession() {
+            try {
+                const data = await apiCall(`/rag/session-info?sessionId=${ragSessionId}`);
+                if (data.totalChunks > 0) {
+                    document.getElementById('rag-session-info').style.display = 'block';
+                    document.getElementById('rag-sources-list').innerHTML =
+                        data.ingestedUrls.map(u => `<div style="margin-bottom:4px;">&#x2022; ${escapeHtml(u)}</div>`).join('') +
+                        `<div style="margin-top:6px;color:#3fb950;">${data.totalChunks} chunks in memory</div>`;
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ── Agent Chat ────────────────────────────────────────────────────
+        async function agentChat() {
+            const input = document.getElementById('agent-question');
+            const question = input.value.trim();
+            if (!question) return;
+
+            const messagesDiv = document.getElementById('agent-messages');
+
+            // Clear placeholder if present
+            if (messagesDiv.querySelector('div[style*="font-style:italic"]')) {
+                messagesDiv.innerHTML = '';
+            }
+
+            // Add user message
+            messagesDiv.innerHTML += `
+                <div style="align-self:flex-end;background:#1f6feb;padding:10px 14px;border-radius:12px 12px 2px 12px;max-width:80%;">
+                    ${escapeHtml(question)}
+                </div>`;
+
+            // Add loading indicator
+            const loadingId = 'agent-loading-' + Date.now();
+            messagesDiv.innerHTML += `
+                <div id="${loadingId}" style="align-self:flex-start;color:#8b949e;font-style:italic;padding:10px;">
+                    Agent is thinking and calling tools...
+                </div>`;
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            input.value = '';
+
+            try {
+                const resp = await fetch('/agent/chat', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({question})
+                });
+                const data = await resp.json();
+
+                // Remove loading
+                const loadEl = document.getElementById(loadingId);
+                if (loadEl) loadEl.remove();
+
+                if (data.error) {
+                    messagesDiv.innerHTML += `
+                        <div style="align-self:flex-start;background:#3d1f1f;border:1px solid #f85149;padding:10px 14px;border-radius:12px 12px 12px 2px;max-width:80%;">
+                            Error: ${escapeHtml(data.error)}
+                        </div>`;
+                } else {
+                    // Tool calls info
+                    let toolHtml = '';
+                    if (data.toolCalls && data.toolCalls.length > 0) {
+                        toolHtml = '<div style="margin-top:8px;padding:8px;background:#161b22;border-radius:6px;border:1px solid #21262d;">';
+                        toolHtml += '<div style="color:#8b949e;font-size:11px;margin-bottom:4px;">Tools called:</div>';
+                        for (const tc of data.toolCalls) {
+                            toolHtml += `<div style="color:#58a6ff;font-size:12px;">${escapeHtml(tc.name)}(${escapeHtml(tc.arguments || '')})</div>`;
+                        }
+                        toolHtml += '</div>';
+                    }
+
+                    // Trace link
+                    let traceHtml = '';
+                    if (data.traceUrl) {
+                        traceHtml = `<div style="margin-top:6px;"><a href="${data.traceUrl}" target="_blank" style="color:#58a6ff;font-size:11px;text-decoration:none;">View trace &#8599;</a></div>`;
+                    }
+
+                    messagesDiv.innerHTML += `
+                        <div style="align-self:flex-start;background:#161b22;border:1px solid #21262d;padding:10px 14px;border-radius:12px 12px 12px 2px;max-width:85%;">
+                            <div style="white-space:pre-wrap;">${escapeHtml(data.answer)}</div>
+                            ${toolHtml}
+                            ${traceHtml}
+                        </div>`;
+                }
+
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            } catch (e) {
+                const loadEl = document.getElementById(loadingId);
+                if (loadEl) loadEl.remove();
+                messagesDiv.innerHTML += `
+                    <div style="align-self:flex-start;background:#3d1f1f;border:1px solid #f85149;padding:10px 14px;border-radius:12px;">
+                        Network error: ${escapeHtml(e.message)}
+                    </div>`;
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
+        }
+    </script>
+</body>
+</html>

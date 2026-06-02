@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PII Masking Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f1117;
+            color: #e1e4e8;
+            min-height: 100vh;
+        }
+        .header {
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header h1 {
+            font-size: 22px;
+            color: #58a6ff;
+        }
+        .badge {
+            background: #1f6feb20;
+            color: #58a6ff;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 16px;
+        }
+        h3 { color: #c9d1d9; margin-bottom: 12px; font-size: 16px; }
+        p.muted { color: #8b949e; font-size: 13px; margin-bottom: 16px; line-height: 1.5; }
+        .form-group { margin-bottom: 14px; }
+        label {
+            display: block;
+            color: #8b949e;
+            font-size: 12px;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        textarea {
+            width: 100%;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            color: #e1e4e8;
+            padding: 10px;
+            border-radius: 6px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            resize: vertical;
+        }
+        textarea:focus { outline: none; border-color: #58a6ff; }
+        .btn {
+            background: #1f6feb;
+            color: #fff;
+            border: 0;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .btn:hover { background: #388bfd; }
+        .btn:disabled { background: #30363d; cursor: not-allowed; }
+        .result {
+            margin-top: 16px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 16px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+            color: #c9d1d9;
+            white-space: pre-wrap;
+            word-break: break-all;
+            display: none;
+        }
+        .pii-list {
+            background: #0d1117;
+            border-left: 3px solid #f0883e;
+            padding: 10px 14px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+        .pii-list code {
+            background: #1f6feb20;
+            color: #58a6ff;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .trace-link {
+            display: inline-block;
+            margin-top: 10px;
+            color: #58a6ff;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .trace-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>PII Masking Demo</h1>
+    <span class="badge">CustomScrubFn wired via TestOps.fromEnv(mask)</span>
+    <a href="/" style="color:#58a6ff;text-decoration:none;font-size:13px;margin-left:auto;">← Home</a>
+</div>
+
+<div class="container">
+    <div class="card">
+        <h3>How it works</h3>
+        <p class="muted">
+            <code>SampleApp.testOps()</code> wires a regex-based scrubber as <code>CustomScrubFn</code> via
+            <code>TestOps.fromEnv(PII_SCRUBBER)</code>. The SDK applies it to every
+            <code>input</code> / <code>output</code> / <code>metadata</code> field on traces, spans, generations, and events
+            <em>before</em> the data leaves the JVM.
+        </p>
+        <div class="pii-list">
+            Patterns redacted in this demo:
+            <code>email</code>
+            <code>US phone</code>
+            <code>SSN (XXX-XX-XXXX)</code>
+            <code>credit card (16 digits)</code>
+        </div>
+        <p class="muted">
+            Customise the regex set or replace with a library-based scrubber (Presidio, custom NER) in
+            <code>SampleApp.PII_SCRUBBER</code>.
+        </p>
+    </div>
+
+    <div class="card">
+        <h3>Send a trace with PII</h3>
+        <p class="muted">
+            The form below builds a trace whose <code>input</code> and <code>output</code> contain fake PII.
+            Click <strong>Send</strong>, then open the trace URL — you should see <code>[REDACTED-EMAIL]</code> etc.
+            in place of the original values.
+        </p>
+
+        <div class="form-group">
+            <label>Input (customer message)</label>
+            <textarea id="pii-input" rows="3">My name is John Doe, email me at john.doe@example.com or call 555-123-4567. SSN: 123-45-6789. Card: 4111-1111-1111-1111.</textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Output (agent reply)</label>
+            <textarea id="pii-output" rows="2">Reply sent to john.doe@example.com — thank you for your message.</textarea>
+        </div>
+
+        <button class="btn" id="pii-btn" onclick="sendPii()">Send &amp; Mask</button>
+
+        <div class="result" id="pii-result"></div>
+    </div>
+</div>
+
+<script>
+    async function sendPii() {
+        const btn = document.getElementById('pii-btn');
+        const resultEl = document.getElementById('pii-result');
+        const input = document.getElementById('pii-input').value;
+        const output = document.getElementById('pii-output').value;
+
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+        resultEl.style.display = 'none';
+
+        try {
+            const resp = await fetch('/pii-demo', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ input, output })
+            });
+            const data = await resp.json();
+            let html = JSON.stringify(data, null, 2);
+            if (data.traceUrl) {
+                html += '\n\n';
+                html += '<a class="trace-link" href="' + data.traceUrl + '" target="_blank">Open trace in TestOps →</a>';
+            }
+            resultEl.innerHTML = html;
+            resultEl.style.display = 'block';
+        } catch (e) {
+            resultEl.innerHTML = 'Error: ' + e.message;
+            resultEl.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Send & Mask';
+        }
+    }
+</script>
+
+</body>
+</html>
